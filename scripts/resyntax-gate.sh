@@ -25,8 +25,12 @@ if [ ! -e "${stamps[0]}" ]; then
   fail "The shell could not install the pinned Resyntax or lint/; see the shell's log."
 fi
 
+flags=(--make --jobs "${RESYNTAX_JOBS:-$(($(nproc) < 6 ? $(nproc) : 6))}")
+# The cache misses a change to a macro that an unchanged file uses.
+[ -n "${CI-}" ] || flags+=(--cache "${XDG_CACHE_HOME:-$HOME/.cache}/resyntax")
+
 rc=0
-out=$(resyntax analyze --refactoring-suite glmnet-lint/style project-style \
+out=$(resyntax analyze "${flags[@]}" --refactoring-suite glmnet-lint/style project-style \
         --local-git-repository . "$base_ref" --analyzer-timeout 30000 2>&1) || rc=$?
 echo "$out"
 if [ "$rc" -ne 0 ]; then
